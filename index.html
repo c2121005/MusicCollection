@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>個人音樂收藏庫</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* --- 融合風格核心變數 --- */
+        :root {
+            --bg-color: #fcfbfa;
+            /* 文青雜誌風的柔和紙張白 */
+            --text-main: #333333;
+            /* 優雅可可深灰 */
+            --text-sub: #777777;
+            /* 柔和副標題灰 */
+            --accent-orange: #d97353;
+            /* 復刻原圖：蜜桃橘紅 */
+            --accent-blue: #70b4be;
+            /* BUNCOMO 風格點綴藍 */
+            --accent-yellow: #fbbc04;
+            /* 溫暖評分黃 */
+            --border-light: #e8e6e2;
+            /* 細緻米灰邊框 */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "PingFang TC", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 60px 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ✨ BUNCOMO：網頁左上方巨大的溫暖黃橙色圓形柔和漸層 */
+        body::before {
+            content: "";
+            position: absolute;
+            top: -15vw;
+            left: -15vw;
+            width: 70vw;
+            height: 70vw;
+            background: radial-gradient(circle, rgba(254, 215, 140, 0.55) 0%, rgba(254, 215, 140, 0) 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ✨ 手繪點綴：模擬 BUNCOMO 右上角的幾何裝飾線條感 */
+        body::after {
+            content: "◦ ◯ ──";
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            font-size: 18px;
+            letter-spacing: 5px;
+            color: #cccccc;
+            font-family: monospace;
+            opacity: 0.7;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 1140px;
+            z-index: 1;
+        }
+
+        /* 頂部文青風 Header */
+        .site-header {
+            border-bottom: 1px solid #222222;
+            padding-bottom: 20px;
+            margin-bottom: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .site-header h2 {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 3px;
+        }
+
+        /* --- 主架構 --- */
+        .container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 45px;
+            align-items: flex-start;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* 📊 ✨ 已修正：同步成與 form-section 完全相同的白底、圓角、邊框與陰影風格 */
+        .stats-panel {
+            background-color: white;
+            /* 統一為純白背景 */
+            padding: 30px 25px;
+            /* 統一內縮襯托空間 */
+            border-radius: 45px;
+            /* 統一雲朵般的大圓角 */
+            border: 1px solid var(--border-light);
+            /* 統一細緻米灰邊框 */
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.02);
+            /* 統一微陰影 */
+            text-align: center;
+        }
+
+        .stats-panel h3 {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 2.5px;
+            color: var(--accent-orange);
+            margin-bottom: 22px;
+            justify-content: center;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        .stats-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stats-label {
+            font-size: 14px;
+            color: #555555;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .stats-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #444443;
+        }
+
+        /* ✨ 極致圓角與雲朵造型：輸入表單 */
+        .form-section {
+            background: white;
+            padding: 35px 25px;
+            border-radius: 45px;
+            /* 雲朵般圓潤的大底盤 */
+            border: 1px solid var(--border-light);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.02);
+            height: auto;
+            /* 配合內部輸入框拉大時自動延伸，絕不爆版 */
+        }
+
+        .form-section h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: var(--text-sub);
+            padding-left: 8px;
+        }
+
+        /* 輸入框維持極致有機圓角 */
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px 16px;
+            border: 1px solid var(--border-light);
+            border-radius: 20px;
+            background-color: #faf9f6;
+            font-size: 13px;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        /* 🛠️ 解決爆版限制：防止文字框被左右水平拉開破壞寬度 */
+        .form-group textarea {
+            width: 100%;
+            padding: 11px 16px;
+            border: 1px solid var(--border-light);
+            border-radius: 20px;
+            background-color: #faf9f6;
+            font-size: 13px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s ease;
+            resize: vertical;
+            /* 關鍵：只允許上下拉伸高度，不允許左右拉寬 */
+            min-height: 60px;
+            /* 設定最小高度 */
+            max-height: 200px;
+            /* 設定最大上限，避免無限拉長 */
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #444444;
+            background-color: #ffffff;
+        }
+
+        /* 優雅纖細的評分星級 */
+        .star-rating {
+            font-size: 20px;
+            display: flex;
+            gap: 6px;
+            padding-left: 5px;
+        }
+
+        .star {
+            color: #e5e2dc;
+            cursor: pointer;
+        }
+
+        .star.highlighted {
+            color: var(--accent-yellow) !important;
+        }
+
+        /* ✨ 膠囊狀（Capsule）大按鈕 */
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #333333;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            /* 完全膠囊型圓角 */
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            letter-spacing: 2px;
+            margin-top: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--accent-orange);
+            transform: translateY(-2px);
+        }
+
+        /* --- 右側展示區域 --- */
+        .cards-section-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ✨ 純白大圓角膠囊型篩選外盒 */
+        .filter-container {
+            margin-bottom: 35px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            background-color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 40px;
+            /* 雲朵般大圓角外盒 */
+            border: 1px solid var(--border-light);
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.01);
+        }
+
+        /* ✨ 內部的膠囊型按鈕切換造型 */
+        .btn-filter {
+            padding: 8px 18px;
+            border: none;
+            background: transparent;
+            color: #6d6661;
+            /* 未選中時的網拍深灰字 */
+            border-radius: 25px;
+            /* 按鈕自身形成完美膠囊 */
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 當按鈕被啟動（Active）時，完美復刻網拍圖中的蜜桃橘圓角膠囊造型 */
+        .btn-filter.active {
+            background-color: var(--accent-orange);
+            color: #ffffff !important;
+            font-weight: bold;
+        }
+
+        .filter-badge {
+            font-size: 12px;
+            font-weight: normal;
+            opacity: 0.9;
+        }
+
+        /* --- 卡片網格（極致圓角 & 大量留白感） --- */
+        /* --- 卡片網格（縮小寬度限制，讓排列更密集） --- */
+        .cards-section {
+            display: grid;
+            /* minmax 改為 180px，讓一橫排能塞下更多卡片 */
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 18px;
+        }
+
+        /* 擁有大圓角（Radius 40px）與內部縮進的卡片 */
+        .card {
+            background: #ffffff;
+            border-radius: 40px;
+            /* 極致大圓角，完全消滅銳利直角 */
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            padding: 12px;
+            /* 內部留白，營造物件被包覆的精緻感 */
+            transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.03);
+        }
+
+        /* 右上角細緻的圓形刪除鈕 */
+        .btn-delete {
+            position: absolute;
+            top: 22px;
+            right: 22px;
+            width: 28px;
+            height: 28px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 1px solid #333333;
+            color: #333333;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--accent-orange);
+            border-color: var(--accent-orange);
+            color: white;
+        }
+
+        /* 圖片也同步切成柔和的大圓角 */
+        .card-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 30px;
+            /* 大圓角圖片 */
+        }
+
+        .card-default-cover {
+            width: 100%;
+            height: 180px;
+            background: #f5f4f0;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #bfaea0;
+        }
+
+        /* 卡片文字排版 */
+        .card-body {
+            padding: 15px 10px 10px 10px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        .card-category {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--accent-blue);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .card-text {
+            font-size: 12px;
+            color: var(--text-sub);
+            flex-grow: 1;
+            margin-bottom: 12px;
+            white-space: normal;
+            display: -webkit-box;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .card-stars {
+            margin-bottom: 15px;
+            font-size: 12px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card-stars .card-star {
+            color: #e5e2dc;
+            margin: 0 1px;
+        }
+
+        .card-stars .card-star.active {
+            color: var(--accent-yellow);
+        }
+
+        /* ✨ 日式雜誌的「もっと見る (看更多)」橢圓膠囊箭頭鈕造型 */
+        .card-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            align-self: center;
+            background: transparent;
+            color: var(--text-main);
+            text-decoration: none;
+            padding: 6px 24px;
+            border: 1px solid var(--text-main);
+            border-radius: 20px;
+            /* 完全圓潤 */
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .card-link:hover {
+            background: var(--text-main);
+            color: white;
+        }
+
+        .card-link::after {
+            content: "→";
+            margin-left: 8px;
+            font-weight: normal;
+        }
+
+        .no-data {
+            color: var(--text-sub);
+            text-align: center;
+            padding: 50px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            border: 1px dashed var(--border-light);
+            border-radius: 35px;
+            background: white;
+        }
+
+        /* ✨ BUNCOMO：底部亮眼的藝術三色漸層帶 */
+        .footer-decoration {
+            margin-top: 80px;
+            height: 14px;
+            width: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #50e3c2 0%, #b8e986 50%, #fedd8c 100%);
+        }
+
+        /* 🌟 5星滿分卡片強調色樣式（完美圓角 + 三色漸層外框） */
+        .card.is-five-star {
+            /* 1. 用 2px 的透明邊框幫漸層留出空間 */
+            border: 2px solid transparent;
+
+            /* 2. 核心魔法：第一組是內層白底，第二組是外層的三色漸層 */
+            background-image:
+                linear-gradient(white, white),
+                linear-gradient(135deg, var(--accent-orange) 0%, var(--accent-yellow) 50%, var(--accent-blue) 100%);
+
+            /* 3. 關鍵：指定白底只填滿內容與內襯(padding)，漸層色則延伸到邊框區 */
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+
+            /* 4. 完美保留你最心愛的 30px 大圓角！ */
+            border-radius: 30px;
+
+            /* 5. 搭配淡淡的複合色柔和陰影，營造卡片浮起來的高級感 */
+            box-shadow: 0 12px 30px rgba(217, 115, 83, 0.08), 0 12px 30px rgba(112, 180, 190, 0.08);
+        }
+
+        /* 讓 5 星卡片的標題偷偷多一個小驚喜點綴 */
+        .card.is-five-star .card-title::after {
+            content: " ✨";
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <header class="site-header">
+            <div class="logo" style="font-weight: 900; letter-spacing: 3px;"> DAILY MUSIC PLAYLIST & COLLECTION </div>
+        </header>
+
+        <div class="container">
+            <div class="sidebar">
+
+                <div class="stats-panel">
+                    <h3>- PLAYLIST REPORT -</h3>
+                    <div class="stats-container">
+                        <div class="stats-item">
+                            <span class="stats-label">總收藏</span>
+                            <span class="stats-value">{{ totalCardsCount }}</span>
+                        </div>
+                        <div class="stats-item">
+                            <span class="stats-label">平均星級</span>
+                            <span class="stats-value"><i class="fa-solid fa-star"
+                                    style="font-size: 18px; color: #555554;"></i> {{ averageRating }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h1>新增收藏音樂</h1>
+
+                    <div class="form-group">
+                        <label>歌曲名稱</label>
+                        <input type="text" v-model.trim="form.name" placeholder="請輸入音樂名稱">
+                    </div>
+
+                    <div class="form-group">
+                        <label>音樂分類</label>
+                        <select v-model="form.category">
+                            <option value="" disabled>--請選擇分類--</option>
+                            <option value="流行舞曲">流行舞曲</option>
+                            <option value="R&B">R&B</option>
+                            <option value="嘻哈">嘻哈</option>
+                            <option value="抒情">抒情</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>封面圖片網址</label>
+                        <input type="text" v-model.trim="form.photo" placeholder="請輸入圖片網址">
+                    </div>
+
+                    <div class="form-group">
+                        <label>影片連結</label>
+                        <input type="text" v-model.trim="form.video" placeholder="請輸入影片網址">
+                    </div>
+
+                    <div class="form-group">
+                        <label>歌手/簡短介紹</label>
+                        <textarea v-model.trim="form.describe" rows="2" placeholder="請輸入簡短介紹（30字內）"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>我的評分</label>
+                        <div class="star-rating">
+                            <i v-for="score in 5" :key="score" class="fa-solid fa-star star"
+                                :class="{ 'highlighted': score <= (hoverRating || form.rating) }"
+                                @mouseover="hoverRating = score" @mouseleave="hoverRating = 0"
+                                @click="form.rating = score"></i>
+                        </div>
+                    </div>
+
+                    <button class="btn-submit" @click="addCard">加入收藏清單</button>
+                </div>
+            </div>
+
+            <div class="cards-section-wrapper">
+
+                <div class="filter-container">
+                    <button class="btn-filter" :class="{ active: currentFilter === 'all' }"
+                        @click="currentFilter = 'all'">
+                        全部 <span class="filter-badge">{{ cards.length }}</span>
+                    </button>
+                    <button class="btn-filter" :class="{ active: currentFilter === '流行舞曲' }"
+                        @click="currentFilter = '流行舞曲'">
+                        流行舞曲 <span class="filter-badge">{{ getCategoryCount('流行舞曲') }}</span>
+                    </button>
+                    <button class="btn-filter" :class="{ active: currentFilter === 'R&B' }"
+                        @click="currentFilter = 'R&B'">
+                        R&B <span class="filter-badge">{{ getCategoryCount('R&B') }}</span>
+                    </button>
+                    <button class="btn-filter" :class="{ active: currentFilter === '嘻哈' }"
+                        @click="currentFilter = '嘻哈'">
+                        嘻哈 <span class="filter-badge">{{ getCategoryCount('嘻哈') }}</span>
+                    </button>
+                    <button class="btn-filter" :class="{ active: currentFilter === '抒情' }"
+                        @click="currentFilter = '抒情'">
+                        抒情 <span class="filter-badge">{{ getCategoryCount('抒情') }}</span>
+                    </button>
+                </div>
+
+                <div class="cards-section" v-if="filteredCards.length > 0">
+                    <div class="card" v-for="(card, index) in filteredCards" :key="index"
+                        :class="{ 'is-five-star': card.rating === 5 }">
+
+                        <button class="btn-delete" @click="deleteCard(card)" title="刪除此收藏">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+
+                        <img v-if="card.photo" :src="card.photo" class="card-img" alt="封面">
+                        <div v-else class="card-default-cover">
+                            <i class="fa-solid fa-music" style="font-size: 24px;"></i>
+                            <span style="font-size: 9px; margin-top: 6px; letter-spacing: 1px;">NO COVER</span>
+                        </div>
+
+                        <div class="card-body">
+                            <span class="card-category">✦ {{ card.category || '未分類' }} ✦</span>
+                            <h3 class="card-title">{{ card.name || '無題' }}</h3>
+                            <p class="card-text">{{ card.describe || '尚未填寫介紹。' }}</p>
+
+                            <div class="card-stars">
+                                <i v-for="s in 5" :key="s" class="fa-solid fa-star card-star"
+                                    :class="{ 'active': s <= card.rating }"></i>
+                            </div>
+
+                            <a :href="card.video ? card.video : 'https://www.youtube.com'" target="_blank"
+                                class="card-link">
+                                Watch Video
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else class="no-data">
+                    該分類目前沒有任何收藏卡片
+                </div>
+
+            </div>
+        </div>
+
+        <div class="footer-decoration"></div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const { createApp, ref, reactive, computed } = Vue;
+
+        createApp({
+            setup() {
+                const form = reactive({
+                    name: '',
+                    category: '',
+                    photo: '',
+                    video: '',
+                    describe: '',
+                    rating: 0
+                });
+
+                const hoverRating = ref(0);
+                const currentFilter = ref('all');
+
+                const cards = ref([
+                    {
+                        name: "All the Possibilities",
+                        category: "流行舞曲",
+                        photo: "https://i.scdn.co/image/ab67616d0000b27314b8bde0d8ceb6f9b49adaa7",
+                        video: "https://youtu.be/tTi2uZQsmlo?si=NKTHwPdMcGWemaoY",
+                        describe: "TWS",
+                        rating: 3
+                    },
+                    {
+                        name: "Hype Boy",
+                        category: "流行舞曲",
+                        photo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5h7rbm01Kf-Xm-Z-UgjsCK3KECmrhGQGnQg&s",
+                        video: "https://youtu.be/11cta61wi0g?si=bj5xv1RCtoKQ5tIO",
+                        describe: "NewJeans",
+                        rating: 5
+                    },
+                    {
+                        name: "H.S.K.T.",
+                        category: "R&B",
+                        photo: "https://lineimg.omusic.com.tw/img/album/6706296.jpg?v=20260325152155",
+                        video: "https://youtu.be/ww9hZfgC2d8?si=IH8W1B4bhNrPkwzP",
+                        describe: "李遐怡 이하이",
+                        rating: 5
+                    },
+                    {
+                        name: "낮 밤",
+                        category: "嘻哈",
+                        photo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-Kwi-0_p2YLJl9kl7nrB41EIC5B010VFbCQ&s",
+                        video: "https://youtu.be/g3rD2V4meGs?si=edU23u962QrBgYhR",
+                        describe: "李泳知 이영지",
+                        rating: 4
+                    },
+                ]);
+
+                const totalCardsCount = computed(() => cards.value.length);
+
+                const averageRating = computed(() => {
+                    if (cards.value.length === 0) return 0;
+                    const totalStars = cards.value.reduce((sum, card) => sum + card.rating, 0);
+                    return (totalStars / cards.value.length).toFixed(1);
+                });
+
+                const getCategoryCount = (categoryName) => {
+                    return cards.value.filter(card => card.category === categoryName).length;
+                };
+
+                const filteredCards = computed(() => {
+                    if (currentFilter.value === 'all') {
+                        return cards.value;
+                    } else {
+                        return cards.value.filter(card => card.category === currentFilter.value);
+                    }
+                });
+
+                const addCard = () => {
+                    if (!form.name) {
+                        alert('請填寫歌曲名稱唷！');
+                        return;
+                    }
+
+                    cards.value.unshift({ ...form });
+
+                    form.name = '';
+                    form.category = '';
+                    form.photo = '';
+                    form.video = '';
+                    form.describe = '';
+                    form.rating = 0;
+                };
+
+                const deleteCard = (targetCard) => {
+                    const isConfirmed = confirm(`提醒：刪除後將無法復原，真的要刪除「${targetCard.name}」嗎？`);
+                    if (isConfirmed) {
+                        cards.value = cards.value.filter(card => card !== targetCard);
+                    }
+                };
+
+                return {
+                    form,
+                    hoverRating,
+                    cards,
+                    currentFilter,
+                    filteredCards,
+                    totalCardsCount,
+                    averageRating,
+                    getCategoryCount,
+                    addCard,
+                    deleteCard
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
